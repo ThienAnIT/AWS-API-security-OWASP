@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: AWS API Security OWASP - API Contract
+  version: 1.0.0
+  description: >
+    Đặc tả API Contract cho đồ án "API Security per the OWASP API Security Top 10 on API Gateway".
+    Tài liệu này dùng làm chuẩn đối chiếu cho bộ Request Validation (JSON Schema) ở Tuần 3.
+  contact:
+    name: ThienAn - NgocHai (Security & Compliance)
+    url: https://github.com/ThienAnIT/AWS-API-security-OWASP
+
+servers:
+  - url: https://{apiId}.execute-api.us-east-1.amazonaws.com/v1
+    description: Amazon API Gateway Stage v1 (us-east-1)
+    variables:
+      apiId:
+        default: YOUR_API_ID
+        description: REST API ID được tạo trên AWS Learner Lab
+
+tags:
+  - name: Auth
+    description: Xác thực người dùng (liên quan API2 - Broken Authentication)
+  - name: Orders
+    description: Quản lý đơn hàng theo userId (liên quan API1 - BOLA)
+  - name: Profile
+    description: Cập nhật thông tin cá nhân (liên quan API3 - Mass Assignment)
+
+paths:
+  /login:
+    post:
+      tags:
+        - Auth
+      summary: Đăng nhập hệ thống
+      description: >
+        Xác thực bằng username/password và trả về token.
+        (Tuần 2 bản Vulnerable chứa lỗi API2: Broken Authentication;
+        Tuần 3 sẽ siết chặt cơ chế xác thực và Request Validation).
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Request không hợp lệ (thiếu trường bắt buộc hoặc sai định dạng)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Sai thông tin đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/{userId}/orders:
+    get:
+      tags:
+        - Orders
+      summary: Lấy danh sách đơn hàng của người dùng
+      description: >
+        Trả về các đơn hàng thuộc về userId chỉ định.
+        (Tuần 2 bản Vulnerable chứa lỗi API1: BOLA - không kiểm tra token.userId == path.userId).
+      operationId: getUserOrders
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Mã định danh duy nhất của người dùng (ví dụ: userA, userB)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+            example: userA
+      responses:
+        '200':
+          description: Lấy danh sách đơn hàng thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersResponse'
+        '401':
+          description: Thiếu token hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Không có quyền truy cập đơn hàng của người dùng khác (BOLA defense ở Tuần 3)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy người dùng hoặc đơn hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/profile:
+    put:
+      tags:
+        - Profile
+      summary: Cập nhật thông tin hồ sơ người dùng
+      description: >
+        Chỉ cho phép cập nhật các trường được phép (displayName, email, phone).
+        Không cho phép client tự truyền trường đặc quyền như isAdmin hoặc role.
+        (Tuần 2 bản Vulnerable chứa lỗi API3: Mass Assignment - nhận thẳng isAdmin).
+      operationId: updateUserProfile
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Cập nhật hồ sơ thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '400':
+          description: Payload chứa trường không được phép hoặc sai kiểu dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Thiếu token hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token xác thực truyền qua header `Authorization: Bearer <token>`
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          example: userA
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+          format: password
+          example: Password123!
+
+    LoginResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Login successful
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        userId:
+          type: string
+          example: userA
+
+    Order:
+      type: object
+      properties:
+        orderId:
+          type: string
+          example: ORD-1001
+        userId:
+          type: string
+          example: userA
+        item:
+          type: string
+          example: AWS Security Handbook
+        amount:
+          type: number
+          format: float
+          example: 49.99
+        status:
+          type: string
+          enum: [PENDING, PAID, SHIPPED, CANCELLED]
+          example: PAID
+
+    OrdersResponse:
+      type: object
+      properties:
+        userId:
+          type: string
+          example: userA
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+    UpdateProfileRequest:
+      type: object
+      required:
+        - displayName
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Nguyen Van A
+        email:
+          type: string
+          format: email
+          example: usera@example.com
+        phone:
+          type: string
+          maxLength: 20
+          example: "0901234567"
+
+    ProfileResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Profile updated successfully
+        userId:
+          type: string
+          example: userA
+        displayName:
+          type: string
+          example: Nguyen Van A
+        email:
+          type: string
+          example: usera@example.com
+        isAdmin:
+          type: boolean
+          readOnly: true
+          example: false
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Unauthorized
+        message:
+          type: string
+          example: Missing or invalid authentication token
