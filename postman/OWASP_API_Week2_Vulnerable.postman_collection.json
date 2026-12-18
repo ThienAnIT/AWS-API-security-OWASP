@@ -8,7 +8,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/v1",
+      "value": "https://7z7cxrjf58.execute-api.us-east-1.amazonaws.com/v1",
       "type": "string"
     },
     {
@@ -52,7 +52,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"userA\",\n  \"password\": \"Password123!\"\n}"
+              "raw": "{\n  \"userId\": \"userA\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/login",
@@ -94,7 +94,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Nguyen Van A\",\n  \"email\": \"usera@example.com\",\n  \"phone\": \"0901234567\"\n}"
+              "raw": "{\n  \"userId\": \"userA\",\n  \"fullName\": \"Nguyen Van A\",\n  \"phone\": \"0901234567\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/users/profile",
@@ -170,7 +170,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Hacker User\",\n  \"email\": \"usera@example.com\",\n  \"isAdmin\": true,\n  \"role\": \"admin\"\n}"
+              "raw": "{\n  \"userId\": \"userA\",\n  \"fullName\": \"Hacker User\",\n  \"phone\": \"0901234567\",\n  \"isAdmin\": true,\n  \"role\": \"admin\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/users/profile",
