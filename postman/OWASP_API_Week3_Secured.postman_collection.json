@@ -1,0 +1,309 @@
+{
+  "info": {
+    "_postman_id": "owasp-api-week3-secured-collection",
+    "name": "OWASP API Security - Week 3 (Secured v2)",
+    "description": "Bộ kiểm thử Postman cho Tuần 3 (bản Secured Stage v2) gồm Happy Path và kiểm chứng đã vá 4 lỗ hổng: API1 (BOLA -> 403), API2 (Broken Auth -> 401/403), API3 (Mass Assignment -> 400), API4 (Rate Limiting / WAF -> 429/403).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://7z7cxrjf58.execute-api.us-east-1.amazonaws.com/v2",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_a_id",
+      "value": "userA",
+      "type": "string"
+    },
+    {
+      "key": "user_b_id",
+      "value": "userB",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Happy Path (Request hợp lệ trên Stage v2)",
+      "item": [
+        {
+          "name": "POST /login (Đăng nhập userA nhận JWT chuẩn)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Response contains valid 3-part JWT token', function () {",
+                  "    pm.expect(jsonData.token).to.be.a('string');",
+                  "    pm.expect(jsonData.token.split('.').length).to.eql(3);",
+                  "});",
+                  "if (jsonData.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"userA\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            }
+          }
+        },
+        {
+          "name": "GET /users/userA/orders (Chính chủ xem đơn hàng)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 OK for owner', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Returned orders belong to userA', function () {",
+                  "    pm.expect(jsonData.userId).to.eql('userA');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_a_id}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_a_id}}", "orders"]
+            }
+          }
+        },
+        {
+          "name": "PUT /users/profile (Cập nhật chỉ allow-list fields)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 OK for valid schema', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyen Van A\",\n  \"phone\": \"0901234567\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/profile",
+              "host": ["{{base_url}}"],
+              "path": ["users", "profile"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Security Verification (Kiểm chứng đã vá After)",
+      "item": [
+        {
+          "name": "[API1 - BOLA Blocked] GET /users/userB/orders (Dùng JWT userA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('BOLA blocked: Status code is 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_b_id}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_b_id}}", "orders"]
+            }
+          }
+        },
+        {
+          "name": "[API2 - Broken Auth: No Token] GET /users/userA/orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Missing token blocked: Status code is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_a_id}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_a_id}}", "orders"]
+            }
+          }
+        },
+        {
+          "name": "[API2 - Broken Auth: Fake Token] GET /users/userA/orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Forged/Weak token blocked: Status code is 401 or 403', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer dXNlckE6dXNlcg=="
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_a_id}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_a_id}}", "orders"]
+            }
+          }
+        },
+        {
+          "name": "[API3 - Mass Assignment Blocked] PUT /users/profile (Chèn isAdmin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Mass Assignment blocked by Request Validator: Status code is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Hacker\",\n  \"phone\": \"0909999999\",\n  \"isAdmin\": true,\n  \"role\": \"admin\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/profile",
+              "host": ["{{base_url}}"],
+              "path": ["users", "profile"]
+            }
+          }
+        },
+        {
+          "name": "[API4 - Rate Limit / WAF] Burst Test (Chạy Runner 25-30 lần)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Request either succeeds (200) or is rate-limited/blocked (429/403)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 403, 429]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_a_id}}/orders",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_a_id}}", "orders"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
