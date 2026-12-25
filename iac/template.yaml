@@ -1,0 +1,256 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  OWASP API Security Top 10 on AWS API Gateway (Week 3 Secured Architecture).
+  Uses existing AWS Academy Learner Lab LabRole (us-east-1) for rapid redeployment and Week 4 cleanup.
+
+Parameters:
+  LabRoleArn:
+    Type: String
+    Default: arn:aws:iam::273887240405:role/LabRole
+    Description: Existing IAM Role ARN in AWS Academy Learner Lab (do not create new IAM roles).
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Default: owasp-lab-super-secret-2026
+    Description: HS256 secret key used by LoginFunction and JwtAuthorizerFunction.
+  StageName:
+    Type: String
+    Default: v2
+    Description: Secured API Gateway stage name.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    Role: !Ref LabRoleArn
+    Tags:
+      Project: API-Security-OWASP
+      Owner: ThienAn-NgocHai
+
+Resources:
+  # ============================================================================
+  # 1. DynamoDB Tables (Data Layer)
+  # ============================================================================
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: API-Security-OWASP
+        - Key: Owner
+          Value: ThienAn-NgocHai
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Orders
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: orderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: API-Security-OWASP
+        - Key: Owner
+          Value: ThienAn-NgocHai
+
+  # ============================================================================
+  # 2. Secured AWS Lambda Functions (Week 3)
+  # ============================================================================
+  JwtAuthorizerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: owasp-api-v2-authorizer
+      CodeUri: ../src/secured_api/
+      Handler: authorizer.lambda_handler
+      Environment:
+        Variables:
+          JWT_SECRET: !Ref JwtSecret
+
+  LoginSecuredFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: owasp-api-v2-login
+      CodeUri: ../src/secured_api/
+      Handler: login_handler.lambda_handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          JWT_SECRET: !Ref JwtSecret
+
+  OrdersSecuredFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: owasp-api-v2-orders
+      CodeUri: ../src/secured_api/
+      Handler: orders_handler.lambda_handler
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+
+  ProfileSecuredFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: owasp-api-v2-profile
+      CodeUri: ../src/secured_api/
+      Handler: profile_handler.lambda_handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+
+  # ============================================================================
+  # 3. Amazon API Gateway (Stage v2 + Authorizer + Request Validator + Throttling)
+  # ============================================================================
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/apigateway/owasp-api-v2-access
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: API-Security-OWASP
+        - Key: Owner
+          Value: ThienAn-NgocHai
+
+  OwaspSecuredApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: OWASP-API-Security-Gateway
+      StageName: !Ref StageName
+      MethodSettings:
+        - ResourcePath: /*
+          HttpMethod: '*'
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 10
+          LoggingLevel: INFO
+          DataTraceEnabled: false
+          MetricsEnabled: true
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","resourcePath":"$context.resourcePath","status":"$context.status","latency":"$context.responseLatency"}'
+      Auth:
+        DefaultAuthorizer: JwtLambdaAuthorizer
+        Authorizers:
+          JwtLambdaAuthorizer:
+            FunctionArn: !GetAtt JwtAuthorizerFunction.Arn
+            Identity:
+              Header: Authorization
+              ReauthorizeEvery: 0
+      Models:
+        UpdateProfileModel:
+          type: object
+          additionalProperties: false
+          required:
+            - fullName
+            - phone
+          properties:
+            fullName:
+              type: string
+              minLength: 1
+              maxLength: 100
+            phone:
+              type: string
+              pattern: '^[0-9]{9,12}$'
+      Tags:
+        Project: API-Security-OWASP
+        Owner: ThienAn-NgocHai
+
+  # ============================================================================
+  # 4. AWS WAFv2 Web ACL (Rate-Based Rule + AWS Managed Common Rule Set)
+  #    NOTE: Delete/disassociate WAF Web ACL after Week 3/4 evidence to save Lab budget.
+  # ============================================================================
+  OwaspWafWebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: OWASP-API-v2-WebACL
+      Scope: REGIONAL
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        SampledRequestsEnabled: true
+        CloudWatchMetricsEnabled: true
+        MetricName: OwaspApiV2WebACL
+      Rules:
+        - Name: RateLimitPerIP
+          Priority: 1
+          Action:
+            Block: {}
+          Statement:
+            RateBasedStatement:
+              Limit: 100
+              AggregateKeyType: IP
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: RateLimitPerIP
+        - Name: AWSManagedRulesCommonRuleSet
+          Priority: 2
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesCommonRuleSet
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: AWSManagedRulesCommonRuleSet
+      Tags:
+        - Key: Project
+          Value: API-Security-OWASP
+        - Key: Owner
+          Value: ThienAn-NgocHai
+
+  OwaspWafAssociation:
+    Type: AWS::WAFv2::WebACLAssociation
+    Properties:
+      ResourceArn: !Sub arn:aws:apigateway:${AWS::Region}::/restapis/${OwaspSecuredApi}/stages/${StageName}
+      WebACLArn: !GetAtt OwaspWafWebAcl.Arn
+
+  # ============================================================================
+  # 5. CloudWatch Alarm (Brute-Force / 4XX Spike Detection)
+  # ============================================================================
+  High4xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: OWASP-API-High-4XX-Bruteforce-Alarm
+      AlarmDescription: Alert when API Gateway v2 4XXError exceeds 10 requests in 1 minute
+      Namespace: AWS/ApiGateway
+      MetricName: 4XXError
+      Dimensions:
+        - Name: ApiName
+          Value: OWASP-API-Security-Gateway
+        - Name: Stage
+          Value: !Ref StageName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Tags:
+        - Key: Project
+          Value: API-Security-OWASP
+        - Key: Owner
+          Value: ThienAn-NgocHai
+
+Outputs:
+  SecuredApiInvokeUrl:
+    Description: Invoke URL for Stage v2 (Secured)
+    Value: !Sub https://${OwaspSecuredApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}
+  WafWebAclArn:
+    Description: ARN of WAFv2 Web ACL (remember to clean up in Week 4)
+    Value: !GetAtt OwaspWafWebAcl.Arn

@@ -25,6 +25,11 @@
       "key": "user_b_id",
       "value": "userB",
       "type": "string"
+    },
+    {
+      "key": "fake_token",
+      "value": "invalid-fake-token",
+      "type": "string"
     }
   ],
   "item": [
@@ -225,7 +230,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer dXNlckE6dXNlcg=="
+                "value": "Bearer {{fake_token}}"
               }
             ],
             "url": {
