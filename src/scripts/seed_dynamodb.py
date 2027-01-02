@@ -3,12 +3,12 @@ import boto3
 # Kết nối tới DynamoDB ở Region us-east-1
 dynamodb = boto3.resource("dynamodb", region_name="us-east-1")
 
-users_table = dynamodb.Table("Users")
-orders_table = dynamodb.Table("Orders")
+owasp-users_table = dynamodb.Table("owasp-owasp-users")
+owasp-orders_table = dynamodb.Table("owasp-owasp-orders")
 
 def seed_data():
-    print("Đang nạp dữ liệu mẫu vào bảng Users...")
-    users = [
+    print("Đang nạp dữ liệu mẫu vào bảng owasp-owasp-users...")
+    owasp-users = [
         {
             "userId": "userA",
             "password": "password123",  # Plaintext (cố tình để minh họa API2 - Broken Auth)
@@ -35,12 +35,12 @@ def seed_data():
         },
     ]
 
-    for user in users:
-        users_table.put_item(Item=user)
+    for user in owasp-users:
+        owasp-users_table.put_item(Item=user)
         print(f"  + Đã thêm user: {user['userId']}")
 
-    print("Đang nạp dữ liệu mẫu vào bảng Orders...")
-    orders = [
+    print("Đang nạp dữ liệu mẫu vào bảng owasp-owasp-orders...")
+    owasp-orders = [
         {
             "orderId": "ORD-1001",
             "userId": "userA",
@@ -64,8 +64,8 @@ def seed_data():
         },
     ]
 
-    for order in orders:
-        orders_table.put_item(Item=order)
+    for order in owasp-orders:
+        owasp-orders_table.put_item(Item=order)
         print(f"  + Đã thêm order: {order['orderId']} (của {order['userId']})")
 
     print("Hoàn tất nạp dữ liệu mẫu!")

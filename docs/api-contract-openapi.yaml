@@ -20,7 +20,7 @@ servers:
 tags:
   - name: Auth
     description: Xác thực người dùng (liên quan API2 - Broken Authentication)
-  - name: Orders
+  - name: owasp-orders
     description: Quản lý đơn hàng theo userId (liên quan API1 - BOLA)
   - name: Profile
     description: Cập nhật thông tin cá nhân (liên quan API3 - Mass Assignment)
@@ -62,15 +62,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /users/{userId}/orders:
+  /owasp-users/{userId}/owasp-orders:
     get:
       tags:
-        - Orders
+        - owasp-orders
       summary: Lấy danh sách đơn hàng của người dùng
       description: >
         Trả về các đơn hàng thuộc về userId chỉ định.
         (Tuần 2 bản Vulnerable chứa lỗi API1: BOLA - không kiểm tra token.userId == path.userId).
-      operationId: getUserOrders
+      operationId: getUserowasp-orders
       security:
         - BearerAuth: []
       parameters:
@@ -89,7 +89,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrdersResponse'
+                $ref: '#/components/schemas/owasp-ordersResponse'
         '401':
           description: Thiếu token hoặc token không hợp lệ
           content:
@@ -109,7 +109,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /users/profile:
+  /owasp-users/profile:
     put:
       tags:
         - Profile
@@ -209,13 +209,13 @@ components:
           enum: [PENDING, PAID, SHIPPED, CANCELLED]
           example: PAID
 
-    OrdersResponse:
+    owasp-ordersResponse:
       type: object
       properties:
         userId:
           type: string
           example: userA
-        orders:
+        owasp-orders:
           type: array
           items:
             $ref: '#/components/schemas/Order'

@@ -5,7 +5,7 @@ import base64
 import boto3
 
 dynamodb = boto3.resource("dynamodb")
-USERS_TABLE = os.environ.get("USERS_TABLE", "Users")
+owasp-users_TABLE = os.environ.get("owasp-users_TABLE", "owasp-users")
 
 def lambda_handler(event, context):
     """
@@ -22,7 +22,7 @@ def lambda_handler(event, context):
         if not user_id or not password:
             return _response(400, {"message": "userId and password are required"})
 
-        table = dynamodb.Table(USERS_TABLE)
+        table = dynamodb.Table(owasp-users_TABLE)
         res = table.get_item(Key={"userId": user_id})
         user = res.get("Item")
 

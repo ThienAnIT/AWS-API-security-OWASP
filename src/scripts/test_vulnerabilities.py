@@ -9,7 +9,7 @@ status_counts = {}
 
 for i in range(1, 26):
     try:
-        res = requests.get(f"{BASE_URL}/users/userA/orders", timeout=10)
+        res = requests.get(f"{BASE_URL}/owasp-users/userA/owasp-orders", timeout=10)
         code = res.status_code
     except Exception as e:
         code = f"ERR: {e}"

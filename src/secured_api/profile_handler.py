@@ -3,7 +3,7 @@ import os
 import boto3
 
 dynamodb = boto3.resource("dynamodb")
-users_table = dynamodb.Table(os.environ.get("USERS_TABLE", "Users"))
+owasp-users_table = dynamodb.Table(os.environ.get("owasp-users_TABLE", "owasp-users"))
 
 ALLOWED_FIELDS = {"fullName", "phone"}
 
@@ -30,7 +30,7 @@ def lambda_handler(event, context):
         expr_parts.append(f"{k} = :{k}")
         expr_values[f":{k}"] = v
 
-    users_table.update_item(
+    owasp-users_table.update_item(
         Key={"userId": token_user_id},
         UpdateExpression="SET " + ", ".join(expr_parts),
         ExpressionAttributeValues=expr_values

@@ -62,7 +62,7 @@
           }
         },
         {
-          "name": "GET /users/userA/orders (Xem đơn hàng của chính mình)",
+          "name": "GET /owasp-users/userA/owasp-orders (Xem đơn hàng của chính mình)",
           "request": {
             "method": "GET",
             "header": [
@@ -72,14 +72,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/users/userA/orders",
+              "raw": "{{base_url}}/owasp-users/userA/owasp-orders",
               "host": ["{{base_url}}"],
-              "path": ["users", "userA", "orders"]
+              "path": ["owasp-users", "userA", "owasp-orders"]
             }
           }
         },
         {
-          "name": "PUT /users/profile (Cập nhật profile bình thường)",
+          "name": "PUT /owasp-users/profile (Cập nhật profile bình thường)",
           "request": {
             "method": "PUT",
             "header": [
@@ -97,9 +97,9 @@
               "raw": "{\n  \"userId\": \"userA\",\n  \"fullName\": \"Nguyen Van A\",\n  \"phone\": \"0901234567\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/users/profile",
+              "raw": "{{base_url}}/owasp-users/profile",
               "host": ["{{base_url}}"],
-              "path": ["users", "profile"]
+              "path": ["owasp-users", "profile"]
             }
           }
         }
@@ -109,7 +109,7 @@
       "name": "2. Security Exploits (Khai thác lỗ hổng)",
       "item": [
         {
-          "name": "[API1 - BOLA] GET /users/userB/orders (Dùng token userA xem đơn userB)",
+          "name": "[API1 - BOLA] GET /owasp-users/userB/owasp-orders (Dùng token userA xem đơn userB)",
           "request": {
             "method": "GET",
             "header": [
@@ -119,26 +119,26 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/users/{{target_user_id}}/orders",
+              "raw": "{{base_url}}/owasp-users/{{target_user_id}}/owasp-orders",
               "host": ["{{base_url}}"],
-              "path": ["users", "{{target_user_id}}", "orders"]
+              "path": ["owasp-users", "{{target_user_id}}", "owasp-orders"]
             }
           }
         },
         {
-          "name": "[API2 - Broken Auth] GET /users/userA/orders (Không gửi Token)",
+          "name": "[API2 - Broken Auth] GET /owasp-users/userA/owasp-orders (Không gửi Token)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/users/userA/orders",
+              "raw": "{{base_url}}/owasp-users/userA/owasp-orders",
               "host": ["{{base_url}}"],
-              "path": ["users", "userA", "orders"]
+              "path": ["owasp-users", "userA", "owasp-orders"]
             }
           }
         },
         {
-          "name": "[API2 - Broken Auth] GET /users/userA/orders (Token giả)",
+          "name": "[API2 - Broken Auth] GET /owasp-users/userA/owasp-orders (Token giả)",
           "request": {
             "method": "GET",
             "header": [
@@ -148,14 +148,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/users/userA/orders",
+              "raw": "{{base_url}}/owasp-users/userA/owasp-orders",
               "host": ["{{base_url}}"],
-              "path": ["users", "userA", "orders"]
+              "path": ["owasp-users", "userA", "owasp-orders"]
             }
           }
         },
         {
-          "name": "[API3 - Mass Assignment] PUT /users/profile (Tự nâng quyền isAdmin: true)",
+          "name": "[API3 - Mass Assignment] PUT /owasp-users/profile (Tự nâng quyền isAdmin: true)",
           "request": {
             "method": "PUT",
             "header": [
@@ -173,9 +173,9 @@
               "raw": "{\n  \"userId\": \"userA\",\n  \"fullName\": \"Hacker User\",\n  \"phone\": \"0901234567\",\n  \"isAdmin\": true,\n  \"role\": \"admin\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/users/profile",
+              "raw": "{{base_url}}/owasp-users/profile",
               "host": ["{{base_url}}"],
-              "path": ["users", "profile"]
+              "path": ["owasp-users", "profile"]
             }
           }
         }

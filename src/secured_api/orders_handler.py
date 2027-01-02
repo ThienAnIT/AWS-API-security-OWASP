@@ -4,7 +4,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 dynamodb = boto3.resource("dynamodb")
-orders_table = dynamodb.Table(os.environ.get("ORDERS_TABLE", "Orders"))
+owasp-orders_table = dynamodb.Table(os.environ.get("owasp-orders_TABLE", "owasp-orders"))
 
 def lambda_handler(event, context):
     # Lấy userId đã xác thực từ Lambda Authorizer
@@ -22,15 +22,15 @@ def lambda_handler(event, context):
         return {
             "statusCode": 403,
             "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Forbidden: You cannot access another user's orders"})
+            "body": json.dumps({"error": "Forbidden: You cannot access another user's owasp-orders"})
         }
 
-    resp = orders_table.scan(
+    resp = owasp-orders_table.scan(
         FilterExpression=Key("userId").eq(path_user_id)
     )
     items = resp.get("Items", [])
     return {
         "statusCode": 200,
         "headers": {"Content-Type": "application/json"},
-        "body": json.dumps({"userId": path_user_id, "orders": items}, default=str)
+        "body": json.dumps({"userId": path_user_id, "owasp-orders": items}, default=str)
     }

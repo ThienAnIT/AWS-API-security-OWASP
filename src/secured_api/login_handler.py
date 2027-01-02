@@ -7,7 +7,7 @@ import time
 import boto3
 
 dynamodb = boto3.resource("dynamodb")
-users_table = dynamodb.Table(os.environ.get("USERS_TABLE", "Users"))
+owasp-users_table = dynamodb.Table(os.environ.get("owasp-users_TABLE", "owasp-users"))
 JWT_SECRET = os.environ.get("JWT_SECRET", "owasp-lab-super-secret-2026")
 
 def _b64url_encode(data: bytes) -> str:
@@ -32,7 +32,7 @@ def lambda_handler(event, context):
     if not user_id or not password:
         return {"statusCode": 400, "body": json.dumps({"error": "Missing userId or password"})}
 
-    resp = users_table.get_item(Key={"userId": user_id})
+    resp = owasp-users_table.get_item(Key={"userId": user_id})
     user = resp.get("Item")
     if not user or user.get("password") != password:
         return {"statusCode": 401, "body": json.dumps({"error": "Invalid credentials"})}
